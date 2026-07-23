@@ -9,7 +9,7 @@
         <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Recharge multiple customers at once</p>
     </div>
 
-    <form action="{{ route('billing.bulk-recharge.store') }}" method="POST" x-data="{ selectAll: false, toggleAll() { this.selectAll = !this.selectAll; document.querySelectorAll('.recharge-checkbox').forEach(cb => cb.checked = this.selectAll) } }">
+    <form action="{{ route('billing.bulk-recharge.process') }}" method="POST" x-data="{ selectAll: false, toggleAll() { this.selectAll = !this.selectAll; document.querySelectorAll('.recharge-checkbox').forEach(cb => cb.checked = this.selectAll) } }">
         @csrf
 
         <div class="card mb-6">

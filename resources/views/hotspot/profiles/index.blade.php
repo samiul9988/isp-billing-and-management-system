@@ -36,7 +36,7 @@
                         <td class="text-sm font-mono">{{ $profile->rate_limit ?? '-' }}</td>
                         <td class="text-sm">{{ $profile->session_timeout ?? '-' }}</td>
                         <td class="text-sm">{{ $profile->idle_timeout ?? '-' }}</td>
-                        <td><span class="badge-primary">{{ $profile->users_count ?? 0 }}</span></td>
+                        <td><span class="badge-primary">{{ $profile->hotspot_users_count ?? 0 }}</span></td>
                         <td>
                             @if(($profile->status ?? 'active') === 'active')
                                 <span class="badge-success">Active</span>

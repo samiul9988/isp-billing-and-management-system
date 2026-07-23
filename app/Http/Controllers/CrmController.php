@@ -58,14 +58,14 @@ class CrmController extends Controller
         $recentDeals = Deal::with(['lead', 'dealStage', 'assignedTo'])->latest()->limit(10)->get();
 
         $monthlyRevenue = Payment::select(
-            DB::raw("strftime('%Y', collection_date) as year"),
-            DB::raw("strftime('%m', collection_date) as month"),
+            DB::raw('YEAR(collection_date) as year'),
+            DB::raw('MONTH(collection_date) as month'),
             DB::raw('SUM(amount) as total')
         )
-            ->whereRaw("collection_date >= ?", [now()->subMonths(12)->format('Y-m-d')])
-            ->groupBy('year', 'month')
-            ->orderBy('year')
-            ->orderBy('month')
+            ->whereDate('collection_date', '>=', now()->subMonths(12))
+            ->groupBy(DB::raw('YEAR(collection_date)'), DB::raw('MONTH(collection_date)'))
+            ->orderBy(DB::raw('YEAR(collection_date)'))
+            ->orderBy(DB::raw('MONTH(collection_date)'))
             ->get();
 
         $dealStages = DealStage::withCount(['deals' => fn ($q) => $q->where('status', 'open')])
@@ -77,10 +77,10 @@ class CrmController extends Controller
             ->orderBy('expected_close_date')
             ->limit(5)
             ->get();
-        $monthlyLeads = Lead::select(DB::raw("strftime('%m', created_at) as month"), DB::raw('count(*) as count'))
-            ->whereRaw("strftime('%Y', created_at) = ?", [now()->format('Y')])
-            ->groupBy('month')
-            ->orderBy('month')
+        $monthlyLeads = Lead::select(DB::raw('MONTH(created_at) as month'), DB::raw('count(*) as count'))
+            ->whereYear('created_at', now()->year)
+            ->groupBy(DB::raw('MONTH(created_at)'))
+            ->orderBy(DB::raw('MONTH(created_at)'))
             ->pluck('count', 'month')
             ->toArray();
         $formattedMonthlyLeads = array_fill(0, 12, 0);
@@ -151,14 +151,31 @@ class CrmController extends Controller
 
         $revenueByMonth = Payment::whereBetween('collection_date', [$startDate, $endDate])
             ->select(
-                DB::raw("strftime('%m', collection_date) as month"),
-                DB::raw("strftime('%Y', collection_date) as year"),
+                DB::raw('MONTH(collection_date) as month'),
+                DB::raw('YEAR(collection_date) as year'),
                 DB::raw('SUM(amount) as total')
             )
-            ->groupBy('year', 'month')
-            ->orderBy('year')
-            ->orderBy('month')
+            ->groupBy(DB::raw('YEAR(collection_date)'), DB::raw('MONTH(collection_date)'))
+            ->orderBy(DB::raw('YEAR(collection_date)'))
+            ->orderBy(DB::raw('MONTH(collection_date)'))
             ->get();
+
+        $sourceChartLabels = Lead::whereNotNull('source')->distinct()->pluck('source')->toArray();
+        $sourceChartData = Lead::select('source', DB::raw('count(*) as count'))
+            ->whereNotNull('source')
+            ->whereBetween('created_at', [$startDate, $endDate . ' 23:59:59'])
+            ->groupBy('source')
+            ->pluck('count', 'source')
+            ->toArray();
+        $conversionRate = $totalNewLeads > 0 ? round(($totalConvertedLeads / $totalNewLeads) * 100) : 0;
+        $conversionMetrics = [['label' => 'Conversion Rate', 'value' => $conversionRate . '%']];
+        $dealStageChartLabels = \App\Models\DealStage::orderBy('order')->pluck('name')->toArray();
+        $dealStageChartData = \App\Models\DealStage::orderBy('order')->pluck('id')->toArray();
+        $dealStageChartColors = ['#3b82f6', '#22c55e', '#f59e0b', '#ef4444', '#8b5cf6'];
+        $totalDealValue = Deal::whereBetween('created_at', [$startDate, $endDate . ' 23:59:59'])->sum('value');
+        $totalLeads = $totalNewLeads;
+        $sources = $sourceChartLabels;
+        $avgCloseTime = 0;
 
         return view('crm.reports', compact(
             'startDate',
@@ -168,7 +185,18 @@ class CrmController extends Controller
             'dealsByStage',
             'totalNewLeads',
             'totalConvertedLeads',
-            'revenueByMonth'
+            'revenueByMonth',
+            'sourceChartLabels',
+            'sourceChartData',
+            'conversionMetrics',
+            'conversionRate',
+            'dealStageChartData',
+            'dealStageChartLabels',
+            'dealStageChartColors',
+            'totalDealValue',
+            'totalLeads',
+            'sources',
+            'avgCloseTime'
         ));
     }
 }

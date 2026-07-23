@@ -11,7 +11,7 @@ class HotspotProfileController extends Controller
 {
     public function index(Request $request): View
     {
-        $profiles = HotspotProfile::withCount('users')
+        $profiles = HotspotProfile::withCount('hotspotUsers')
             ->when($request->search, fn ($q, $s) => $q->where('name', 'like', "%{$s}%"))
             ->latest()
             ->paginate(15);
