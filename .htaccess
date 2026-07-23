@@ -1,0 +1,23 @@
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteRule ^(.*)$ public/$1 [L]
+</IfModule>
+
+# PHP settings for shared hosting (adjust handler as needed)
+# AddHandler application/x-httpd-php83 .php
+
+# Protect sensitive files
+<FilesMatch "\.(env|json|lock|md|yml|xml|dist|sh|bat|sql|log|cache|twig)$">
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+</FilesMatch>
+
+# Disable directory listing
+Options -Indexes
+
+# Increase upload size for shared hosting
+php_value upload_max_filesize 64M
+php_value post_max_size 64M
+php_value max_execution_time 300
+php_value max_input_time 300

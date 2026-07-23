@@ -366,13 +366,7 @@
 </div>
 
 {{-- Scripts --}}
-<script>
-    document.addEventListener('alpine:init', () => {
-        Alpine.data('appLayout', () => ({
-            sidebarOpen: window.innerWidth >= 1024,
-        }));
-    });
-</script>
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 
 @stack('scripts')
 </body>
